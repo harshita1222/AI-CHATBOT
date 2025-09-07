@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Institute Admission Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chatbot-container {
+            width: 450px;
+            height: 650px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .chat-header h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .institute-logo {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            width: 35px;
+            height: 35px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .status-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 10px;
+            height: 10px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            animation: messageSlide 0.3s ease-out;
+            line-height: 1.4;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            color: white;
+        }
+
+        .bot-message {
+            align-self: flex-start;
+            background: #f8fafc;
+            color: #1e293b;
+            border: 1px solid #e2e8f0;
+            white-space: pre-line;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 25px;
+            outline: none;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .chat-input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .send-button {
+            width: 45px;
+            height: 45px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .send-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .typing-indicator {
+            align-self: flex-start;
+            padding: 12px 16px;
+            background: #f8fafc;
+            border-radius: 18px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #64748b;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .quick-action {
+            padding: 8px 12px;
+            background: #e0e7ff;
+            border: none;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #3730a3;
+            font-weight: 500;
+        }
+
+        .quick-action:hover {
+            background: #c7d2fe;
+            transform: translateY(-2px);
+        }
+
+        .info-highlight {
+            background: #dbeafe;
+            border-left: 4px solid #3b82f6;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="chatbot-container">
+        <div class="chat-header">
+            <div class="institute-logo">🎓</div>
+            <div class="status-indicator"></div>
+            <h1>Admission Assistant</h1>
+            <p>Get help with your institute admission process</p>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot-message">
+                Welcome to our Institute Admission Assistant! 🎓
+
+I'm here to help you with:
+• Admission requirements and procedures
+• Course information and eligibility
+• Application deadlines and fees
+• Document requirements
+• Scholarship opportunities
+• Campus facilities and life
+
+How can I assist you with your admission process today?
+                
+                <div class="quick-actions">
+                    <button class="quick-action" onclick="sendQuickMessage('Admission requirements')">Requirements</button>
+                    <button class="quick-action" onclick="sendQuickMessage('Application deadlines')">Deadlines</button>
+                    <button class="quick-action" onclick="sendQuickMessage('Courses offered')">Courses</button>
+                    <button class="quick-action" onclick="sendQuickMessage('Fees structure')">Fees</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chat-input-container">
+            <div class="chat-input-wrapper">
+                <input 
+                    type="text" 
+                    class="chat-input" 
+                    id="chatInput" 
+                    placeholder="Ask about admissions, courses, fees..."
+                    maxlength="500"
+                >
+                <button class="send-button" id="sendButton" onclick="sendMessage()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class AdmissionChatBot {
+            constructor() {
+                this.messagesContainer = document.getElementById('chatMessages');
+                this.chatInput = document.getElementById('chatInput');
+                this.sendButton = document.getElementById('sendButton');
+                this.setupEventListeners();
+                this.responses = this.initializeResponses();
+                this.studentName = null;
+            }
+
+            setupEventListeners() {
+                this.chatInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendMessage();
+                    }
+                });
+
+                this.chatInput.addEventListener('input', () => {
+                    this.sendButton.disabled = !this.chatInput.value.trim();
+                });
+            }
+
+            initializeResponses() {
+                return {
+                    greetings: [
+                        "Hello! Welcome to our institute. I'm here to help you with your admission queries. What would you like to know?",
+                        "Hi there! Ready to start your educational journey with us? How can I assist you with the admission process?",
+                        "Greetings! I'm your admission assistant. Whether you need info about courses, fees, or requirements, I'm here to help!"
+                    ],
+                    
+                    admission_requirements: [
+                        `📋 **General Admission Requirements:**
+
+🎯 **Undergraduate Programs:**
+• High school diploma with minimum 60% marks
+• Entrance exam score (if applicable)
+• Valid ID proof and address proof
+• Medical fitness certificate
+
+🎓 **Postgraduate Programs:**
+• Bachelor's degree in relevant field
+• Minimum 55% aggregate marks
+• Entrance test or interview
+• Work experience (for some courses)
+
+📄 **Common Documents:**
+• Academic transcripts
+• Character certificate
+• Migration certificate (if applicable)
+• Passport size photographs
+
+Would you like specific requirements for any particular course?`
+                    ],
+
+                    courses_offered: [
+                        `📚 **Courses We Offer:**
+
+🔬 **Engineering & Technology:**
+• Computer Science & Engineering
+• Electronics & Communication
+• Mechanical Engineering
+• Civil Engineering
+
+💼 **Management:**
+• MBA (Marketing, Finance, HR)
+• BBA
+• Executive MBA
+
+🎨 **Arts & Sciences:**
+• Bachelor of Arts
+• Bachelor of Science
+• Master of Arts/Science
+
+🏥 **Medical & Health:**
+• Medical courses (MBBS, BDS)
+• Nursing programs
+• Pharmacy
+
+Which field interests you the most?`
+                    ],
+
+                    fees_structure: [
+                        `💰 **Fee Structure (Annual):**
+
+🎓 **Undergraduate:**
+• Engineering: ₹80,000 - ₹1,20,000
+• Management (BBA): ₹60,000 - ₹80,000
+• Arts/Science: ₹30,000 - ₹50,000
+
+📚 **Postgraduate:**
+• MBA: ₹1,50,000 - ₹2,50,000
+• M.Tech: ₹1,00,000 - ₹1,50,000
+• MA/MSc: ₹40,000 - ₹60,000
+
+💡 **Additional Fees:**
+• Application fee: ₹500-₹1,000
+• Security deposit: ₹10,000
+• Hostel fees: ₹50,000-₹80,000 per year
+
+*Scholarships available for meritorious students!*`
+                    ],
+
+                    application_deadlines: [
+                        `📅 **Important Admission Dates:**
+
+🗓️ **Spring Semester (Jan-May):**
+• Application starts: October 1st
+• Last date to apply: December 15th
+• Entrance exams: December 20-30
+• Results: January 5th
+• Classes begin: January 15th
+
+🗓️ **Fall Semester (Aug-Dec):**
+• Application starts: April 1st
+• Last date to apply: July 15th
+• Entrance exams: July 20-30
+• Results: August 5th
+• Classes begin: August 15th
+
+⚡ **Important:** Early applications get preference for hostel accommodation and scholarships!`
+                    ],
+
+                    scholarships: [
+                        `🏆 **Scholarship Opportunities:**
+
+💯 **Merit Scholarships:**
+• 90%+ marks: 50% tuition fee waiver
+• 85-89%: 30% tuition fee waiver
+• 80-84%: 20% tuition fee waiver
+
+🤝 **Need-based Aid:**
+• Family income < ₹2 Lakhs: Up to 75% waiver
+• Family income < ₹5 Lakhs: Up to 50% waiver
+
+🏃 **Special Scholarships:**
+• Sports quota: 25-100% waiver
+• Cultural activities: 15-50% waiver
+• Reserved categories: As per govt. rules
+
+📝 To apply, submit income certificate, academic records, and relevant achievement certificates.`
+                    ],
+
+                    campus_facilities: [
+                        `🏫 **Campus Facilities:**
+
+🏠 **Accommodation:**
+• Boys & Girls hostels with modern amenities
+• 24/7 security and Wi-Fi
+• Mess facility with nutritious meals
+
+📚 **Academic:**
+• Well-equipped laboratories
+• Digital library with e-resources
+• Smart classrooms with projectors
+
+🏃 **Recreation:**
+• Sports complex with gym
+• Cricket/Football grounds
+• Cultural center and auditorium
+
+🚌 **Transportation:**
+• Bus facility from major city points
+• Parking for students with vehicles
+
+🏥 **Healthcare:**
+• On-campus medical center
+• Tie-up with nearby hospitals`
+                    ],
+
+                    application_process: [
+                        `📝 **Application Process:**
+
+1️⃣ **Online Registration:**
+   • Visit our admission portal
+   • Create account with email/phone
+   • Pay application fee (₹500-₹1000)
+
+2️⃣ **Fill Application:**
+   • Personal and academic details
+   • Upload required documents
+   • Choose course preferences
+
+3️⃣ **Entrance Exam/Interview:**
+   • Appear for entrance test (if required)
+   • Some courses have personal interviews
+
+4️⃣ **Merit List & Counselling:**
+   • Check merit list on our website
+   • Attend counselling session
+   • Document verification
+
+5️⃣ **Admission Confirmation:**
+   • Pay admission fee
+   • Submit original documents
+   • Receive admission letter
+
+Need help with any specific step?`
+                    ],
+
+                    contact_info: [
+                        `📞 **Contact Information:**
+
+🏢 **Admission Office:**
+• Address: 123 Education Street, Knowledge City
+• Timing: Mon-Sat, 9:00 AM - 5:00 PM
+
+📱 **Phone Numbers:**
+• Admission Helpline: +91-9876543210
+• General Inquiry: +91-1234567890
+• WhatsApp Support: +91-9999888877
+
+📧 **Email:**
+• admissions@institute.edu
+• info@institute.edu
+
+🌐 **Online:**
+• Website: www.institute.edu
+• Admission Portal: admissions.institute.edu
+
+📍 **Visit Us:**
+We encourage campus visits! Schedule an appointment for a guided tour.`
+                    ]
+                };
+            }
+
+            sendMessage(message = null) {
+                const text = message || this.chatInput.value.trim();
+                if (!text) return;
+
+                // Add user message
+                this.addMessage(text, 'user');
+                if (!message) {
+                    this.chatInput.value = '';
+                    this.sendButton.disabled = true;
+                }
+
+                // Show typing indicator
+                this.showTypingIndicator();
+
+                // Generate bot response after delay
+                setTimeout(() => {
+                    this.hideTypingIndicator();
+                    const response = this.generateResponse(text);
+                    this.addMessage(response, 'bot');
+                }, 800 + Math.random() * 1200);
+            }
+
+            addMessage(text, sender) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${sender}-message`;
+                messageDiv.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                
+                this.messagesContainer.appendChild(messageDiv);
+                this.scrollToBottom();
+            }
+
+            showTypingIndicator() {
+                const typingDiv = document.createElement('div');
+                typingDiv.className = 'typing-indicator';
+                typingDiv.id = 'typingIndicator';
+                
+                for (let i = 0; i < 3; i++) {
+                    const dot = document.createElement('div');
+                    dot.className = 'typing-dot';
+                    typingDiv.appendChild(dot);
+                }
+                
+                this.messagesContainer.appendChild(typingDiv);
+                this.scrollToBottom();
+            }
+
+            hideTypingIndicator() {
+                const typingIndicator = document.getElementById('typingIndicator');
+                if (typingIndicator) {
+                    typingIndicator.remove();
+                }
+            }
+
+            generateResponse(input) {
+                const lowerInput = input.toLowerCase();
+                
+                // Extract student name if mentioned
+                if (lowerInput.includes('my name is') || lowerInput.includes('i am ')) {
+                    const nameMatch = input.match(/(?:my name is|i am) (\w+)/i);
+                    if (nameMatch) {
+                        this.studentName = nameMatch[1];
+                        return `Nice to meet you, ${this.studentName}! I'm here to help you with your admission journey. What would you like to know about our institute?`;
+                    }
+                }
+                
+                // Greetings
+                if (lowerInput.match(/(hello|hi|hey|greetings|good morning|good afternoon|good evening)/)) {
+                    const greeting = this.getRandomResponse(this.responses.greetings);
+                    return this.studentName ? greeting.replace("Hello!", `Hello ${this.studentName}!`) : greeting;
+                }
+                
+                // Admission requirements
+                if (lowerInput.match(/(admission|requirements|eligibility|criteria|qualify|documents needed)/)) {
+                    return this.responses.admission_requirements[0];
+                }
+                
+                // Courses offered
+                if (lowerInput.match(/(courses|programs|streams|subjects|what do you offer|available courses)/)) {
+                    return this.responses.courses_offered[0];
+                }
+                
+                // Fees structure
+                if (lowerInput.match(/(fees|fee structure|cost|tuition|charges|money|expensive)/)) {
+                    return this.responses.fees_structure[0];
+                }
+                
+                // Application deadlines
+                if (lowerInput.match(/(deadline|last date|when to apply|application dates|important dates)/)) {
+                    return this.responses.application_deadlines[0];
+                }
+                
+                // Scholarships
+                if (lowerInput.match(/(scholarship|financial aid|concession|waiver|discount)/)) {
+                    return this.responses.scholarships[0];
+                }
+                
+                // Campus facilities
+                if (lowerInput.match(/(facilities|campus|hostel|accommodation|library|sports|infrastructure)/)) {
+                    return this.responses.campus_facilities[0];
+                }
+                
+                // Application process
+                if (lowerInput.match(/(how to apply|application process|procedure|steps|apply)/)) {
+                    return this.responses.application_process[0];
+                }
+                
+                // Contact information
+                if (lowerInput.match(/(contact|phone|email|address|visit|location|helpline)/)) {
+                    return this.responses.contact_info[0];
+                }
+                
+                // Specific course inquiries
+                if (lowerInput.match(/(engineering|computer science|mechanical|civil|electronics)/)) {
+                    return `Great choice! Our Engineering programs are highly regarded. Here's what you need to know:\n\n• Duration: 4 years\n• Eligibility: 12th with PCM (60% minimum)\n• Entrance: JEE Main/State CET\n• Placement rate: 85%+\n\nWould you like specific information about any engineering branch?`;
+                }
+                
+                if (lowerInput.match(/(mba|management|business)/)) {
+                    return `Our MBA program is designed for future leaders! Here are the details:\n\n• Duration: 2 years\n• Eligibility: Bachelor's degree (50% minimum)\n• Entrance: CAT/MAT/CMAT\n• Specializations: Marketing, Finance, HR, Operations\n• Average package: ₹6-12 LPA\n\nInterested in any specific specialization?`;
+                }
+                
+                // Medical related
+                if (lowerInput.match(/(mbbs|medical|doctor|medicine)/)) {
+                    return `Medical programs have specific requirements:\n\n• MBBS: NEET qualification mandatory\n• Duration: 5.5 years (including internship)\n• Eligibility: 12th with PCB (50% minimum)\n• Limited seats available\n\nWould you like information about NEET preparation or other medical courses?`;
+                }
+                
+                // Placement queries
+                if (lowerInput.match(/(placement|job|career|companies|salary)/)) {
+                    return `🎯 **Placement Highlights:**\n\n• Overall placement rate: 85%+\n• Average package: ₹4-6 LPA\n• Highest package: ₹25+ LPA\n• 200+ recruiting companies\n• Top recruiters: TCS, Infosys, Wipro, Amazon, Microsoft\n\n**Career Support:**\n• Dedicated placement cell\n• Resume building workshops\n• Mock interviews\n• Skill development programs\n\nWhich field's placement record interests you most?`;
+                }
+                
+                // Thank you responses
+                if (lowerInput.match(/(thank you|thanks|appreciate)/)) {
+                    return `You're welcome! I'm here to make your admission journey smooth. Feel free to ask if you need any other information about our institute. Best of luck with your application! 🎓`;
+                }
+                
+                // Goodbye responses
+                if (lowerInput.match(/(bye|goodbye|see you later|farewell)/)) {
+                    return `Goodbye! It was great helping you with your admission queries. Remember, our admission office is always available for further assistance. Wishing you all the best for your educational journey! 🌟`;
+                }
+                
+                // Default helpful responses
+                const defaultResponses = [
+                    "I'd be happy to help you with that! Could you be more specific about what aspect of admissions you'd like to know?",
+                    "That's a great question! For detailed information, I recommend contacting our admission office. Meanwhile, what else can I help you with?",
+                    "I want to make sure I give you the most accurate information. Could you clarify what specific admission details you're looking for?",
+                    "Our institute offers many opportunities! What particular area would you like me to focus on - courses, fees, requirements, or facilities?",
+                    "I'm here to guide you through the admission process. What specific information would help you make the best decision?"
+                ];
+                
+                return this.getRandomResponse(defaultResponses);
+            }
+
+            getRandomResponse(responses) {
+                return responses[Math.floor(Math.random() * responses.length)];
+            }
+
+            scrollToBottom() {
+                this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
+            }
+        }
+
+        // Initialize chatbot
+        const chatBot = new AdmissionChatBot();
+
+        // Global functions
+        function sendQuickMessage(message) {
+            chatBot.sendMessage(message);
+        }
+
+        function sendMessage() {
+            chatBot.sendMessage();
+        }
+
+        // Bind to window
+        window.sendMessage = function() {
+            chatBot.sendMessage();
+        };
+
+        window.sendQuickMessage = function(message) {
+            chatBot.sendMessage(message);
+        };
+    </script>
+</body>
+</html>
